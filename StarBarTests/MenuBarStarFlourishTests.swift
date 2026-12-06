@@ -256,6 +256,9 @@ final class MenuBarStarFlourishTests: XCTestCase {
 
         XCTAssertNil(menu.starFlourishInPlay)
         XCTAssertTrue(menu.starTintView.isHidden)
+        XCTAssertTrue(menu.isAnimating, "the stars roll away to the stopped icon")
+        clock.runFrames(for: StarRollAway.duration(.stars) + 0.1)
+        XCTAssertFalse(menu.isAnimating)
         XCTAssertTrue(image === menu.menuBarIcon.image, "the stopped icon, not a frame of the stars")
     }
 
