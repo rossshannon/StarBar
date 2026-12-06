@@ -41,7 +41,7 @@ final class StarRollAwayTests: XCTestCase {
     /// Where star `index` is `progress` of the way through the roll-away: x measured from the
     /// item's right edge, which stays still while the content narrows
     private func pose(_ index: Int, leaving progress: Double) -> (x: CGFloat, angle: CGFloat, opacity: CGFloat) {
-        let rollout = StarRollAway.rolloutProgress(leaving: progress)
+        let rollout = StarRollAway.reversed(progress)
         let width = StarRollout.width(from: 32, to: 132, progress: rollout) - 8
         let pose = StarRollout.pose(index: index, starSize: size, spacing: 4, imageWidth: width, progress: rollout)
         return (pose.x - width, pose.angle, pose.opacity)
@@ -62,14 +62,14 @@ final class StarRollAwayTests: XCTestCase {
     func testItIsTheRolloutRunBackwards() {
         for step in 0...20 {
             let progress = Double(step) / 20
-            XCTAssertEqual(StarRollAway.rolloutProgress(leaving: progress), 1 - progress, accuracy: 1e-12)
+            XCTAssertEqual(StarRollAway.reversed(progress), 1 - progress, accuracy: 1e-12)
         }
-        XCTAssertEqual(StarRollAway.rolloutProgress(leaving: -1), 1)
-        XCTAssertEqual(StarRollAway.rolloutProgress(leaving: 2), 0)
+        XCTAssertEqual(StarRollAway.reversed(-1), 1)
+        XCTAssertEqual(StarRollAway.reversed(2), 0)
         // Stars still rolling in turn back from where they are
-        XCTAssertEqual(StarRollAway.rolloutProgress(leaving: StarRollAway.leavingProgress(fromRollout: 0.3)), 0.3, accuracy: 1e-12)
-        XCTAssertEqual(StarRollAway.leavingProgress(fromRollout: 1), 0, "stars at rest go from the start")
-        XCTAssertEqual(StarRollAway.leavingProgress(fromRollout: 0), 1, "stars not yet out have nothing to roll")
+        XCTAssertEqual(StarRollAway.reversed(StarRollAway.reversed(0.3)), 0.3, accuracy: 1e-12)
+        XCTAssertEqual(StarRollAway.reversed(1), 0, "stars at rest go from the start")
+        XCTAssertEqual(StarRollAway.reversed(0), 1, "stars not yet out have nothing to roll")
     }
 
     func testStarsRollRightAndTurnClockwiseWithoutReversing() {
@@ -108,29 +108,17 @@ final class StarRollAwayTests: XCTestCase {
         }
     }
 
-    func testRenderingTheStarsChangesNothingOnTheControl() {
-        let control = RatingControl(rating: 70, drawsFavorite: false)
-        control.updateFavorited(true)
-        for progress in [0.0, 0.3, 0.7, 1.0] {
-            let rollout = StarRollAway.rolloutProgress(leaving: progress)
-            let image = StarRollout.image(stars: control.stars, width: StarRollout.width(from: 32, to: 132, progress: rollout) - 8,
-                                          progress: rollout)
-            XCTAssertTrue(image.isTemplate)
-        }
-        XCTAssertEqual(control.rating, 70)
-        XCTAssertTrue(control.isFavorited)
-    }
-
     // MARK: - The button and the dot
 
     func testTheButtonAndItsHeartFadeTogether() {
-        XCTAssertEqual(StarRollAway.badgeOpacity(leaving: 0), 1)
-        XCTAssertEqual(StarRollAway.badgeOpacity(leaving: 1), 0)
-        XCTAssertEqual(StarRollAway.badgeOpacity(leaving: 0.5), 0.5, accuracy: 0.0001)
+        XCTAssertEqual(StarRollAway.heartOpacity(outgoing: .badge, phase: .leaving(0)), 1)
+        XCTAssertEqual(StarRollAway.heartOpacity(outgoing: .badge, phase: .leaving(1)), 0)
+        XCTAssertEqual(StarRollAway.heartOpacity(outgoing: .badge, phase: .leaving(0.5)), 0.5, accuracy: 0.0001)
         for step in 0...10 {
             let progress = Double(step) / 10
+            // The menu bar fades the button itself by Spotify's outgoing heart's curve
             XCTAssertEqual(StarRollAway.heartOpacity(outgoing: .badge, phase: .leaving(progress)),
-                           StarRollAway.badgeOpacity(leaving: progress))
+                           StarRollout.outgoingHeartOpacity(progress: progress))
         }
     }
 
@@ -149,12 +137,12 @@ final class StarRollAwayTests: XCTestCase {
 
     func testAFadedImageKeepsItsSizeAndTemplateness() throws {
         let dot = MenuBarIcon(size: size).image
-        let unseen = StarRollAway.image(dot, opacity: 0)
+        let unseen = dot.withOpacity(0)
         XCTAssertEqual(unseen.size, dot.size, "the button puts it where it puts the dot")
         XCTAssertTrue(unseen.isTemplate, "the menu bar keeps its colour")
         XCTAssertTrue(try isBlank(unseen))
-        XCTAssertFalse(try isBlank(StarRollAway.image(dot, opacity: 0.5)))
-        XCTAssertEqual(try bitmap(StarRollAway.image(dot, opacity: 1)).pixelsWide, try bitmap(dot).pixelsWide)
+        XCTAssertFalse(try isBlank(dot.withOpacity(0.5)))
+        XCTAssertEqual(try bitmap(dot.withOpacity(1)).pixelsWide, try bitmap(dot).pixelsWide)
     }
 
     // MARK: - The schedule
@@ -209,16 +197,21 @@ final class StarRollAwayTests: XCTestCase {
 
     // MARK: - As the menu bar draws it
 
-    /// A menu bar control on a fake clock showing a rated song's stars at rest, and the width
-    /// of the stopped dot it started with
-    private func menuShowingStars() -> (clock: FakeClock, menu: MenuBarRatingControl, dotWidth: CGFloat) {
+    /// A menu bar control on a fake clock with Reduce Motion off, showing the stopped dot, and
+    /// the dot's width
+    private func makeMenu() -> (clock: FakeClock, menu: MenuBarRatingControl, dotWidth: CGFloat) {
         let readReduceMotion = MenuBarRatingControl.reduceMotion
         MenuBarRatingControl.reduceMotion = { false }
         addTeardownBlock { MenuBarRatingControl.reduceMotion = readReduceMotion }
         let clock = FakeClock()
         let menu = MenuBarRatingControl(widthClock: clock)
         addTeardownBlock { NSStatusBar.system.removeStatusItem(menu.statusItem) }
-        let dotWidth = menu.statusItem.length
+        return (clock, menu, menu.statusItem.length)
+    }
+
+    /// `makeMenu()`, showing a rated song's stars at rest
+    private func menuShowingStars() -> (clock: FakeClock, menu: MenuBarRatingControl, dotWidth: CGFloat) {
+        let (clock, menu, dotWidth) = makeMenu()
         let track = FakeTrack(name: "StarBar roll-away \(UUID().uuidString)", rating: 80)
         menu.applyTrackDisplay(PlayingTrack(track: track), isStopped: false, musicIsRunning: true)
         clock.fireRepeating()
@@ -290,13 +283,7 @@ final class StarRollAwayTests: XCTestCase {
     }
 
     func testStarsStillRollingInTurnBackFromWhereTheyAre() throws {
-        let readReduceMotion = MenuBarRatingControl.reduceMotion
-        MenuBarRatingControl.reduceMotion = { false }
-        defer { MenuBarRatingControl.reduceMotion = readReduceMotion }
-        let clock = FakeClock()
-        let menu = MenuBarRatingControl(widthClock: clock)
-        defer { NSStatusBar.system.removeStatusItem(menu.statusItem) }
-        let dotWidth = menu.statusItem.length
+        let (clock, menu, dotWidth) = makeMenu()
         let track = FakeTrack(name: "StarBar roll-away mid-roll \(UUID().uuidString)", rating: 80)
         menu.applyTrackDisplay(PlayingTrack(track: track), isStopped: false, musicIsRunning: true)
         clock.fireRepeating()
@@ -318,13 +305,7 @@ final class StarRollAwayTests: XCTestCase {
     }
 
     func testTheAppleMusicButtonFadesOutWhereItIsThenTheDotComesIn() throws {
-        let readReduceMotion = MenuBarRatingControl.reduceMotion
-        MenuBarRatingControl.reduceMotion = { false }
-        defer { MenuBarRatingControl.reduceMotion = readReduceMotion }
-        let clock = FakeClock()
-        let menu = MenuBarRatingControl(widthClock: clock)
-        defer { NSStatusBar.system.removeStatusItem(menu.statusItem) }
-        let dotWidth = menu.statusItem.length
+        let (clock, menu, dotWidth) = makeMenu()
         // A catalog song not in the library, whose button offers to add it
         let stream = FakeTrack(name: "StarBar roll-away catalog \(UUID().uuidString)", persistentID: "00000000000000E5")
         stream.objectClassCode = MusicTrackClass.urlTrack

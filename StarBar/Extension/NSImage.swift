@@ -21,4 +21,17 @@ extension NSImage {
         
         return image
     }
+
+    /// This image drawn at `opacity`, at its own size, so a button places it where it places
+    /// the image itself. Template if this image is, so the menu bar keeps its colour.
+    func withOpacity(_ opacity: CGFloat) -> NSImage {
+        let faded = NSImage(size: size, flipped: false) { rect in
+            if opacity > 0 {
+                self.draw(in: rect, from: .zero, operation: .sourceOver, fraction: min(1, opacity))
+            }
+            return true
+        }
+        faded.isTemplate = isTemplate
+        return faded
+    }
 }

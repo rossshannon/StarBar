@@ -238,9 +238,9 @@ final class MenuBarRatingControl {
     /// out after the mode has changed
     private var spotifyHeartWasFilled = true
     private var collapseProgress: Double?
-    /// What is going and where it has got to, while the player's display goes back to the
-    /// stopped dot (`StarRollAway`)
-    private var rollAway: (outgoing: StarRollAway.Outgoing, phase: StarRollAway.Phase)?
+    /// The heart's opacity while the player's display goes back to the stopped dot
+    /// (`StarRollAway`)
+    private var rollAwayHeartOpacity: CGFloat?
     private var ratingTransitionTarget: [Star.Style]?
     private var displayedContentWidth: CGFloat?
     private var stripLayout: MenuBarStripLayout {
@@ -602,7 +602,7 @@ extension MenuBarRatingControl {
         rolloutProgress = nil
         collapseProgress = nil
         spotifyHeartFadeProgress = nil
-        rollAway = nil
+        rollAwayHeartOpacity = nil
         ratingTransitionTarget = nil
         let toWidth = menuBarWidth
         // A collapse keeps the current width until the stars have gone and narrows the item
@@ -720,13 +720,7 @@ extension MenuBarRatingControl {
     /// already moved on, so the strip is drawn afresh rather than read from the control.
     private func drawOutgoingSpotifyIcon(progress: Double) {
         let strip = RatingControl.spotifyStrip(starSize: ratingControl.starSize, spacing: ratingControl.spacing)
-        let opacity = StarRollout.outgoingHeartOpacity(progress: progress)
-        let image = NSImage(size: strip.size, flipped: false) { rect in
-            strip.draw(in: rect, from: .zero, operation: .sourceOver, fraction: opacity)
-            return true
-        }
-        image.isTemplate = true
-        statusItem.button?.image = padded(image)
+        statusItem.button?.image = padded(strip.withOpacity(StarRollout.outgoingHeartOpacity(progress: progress)))
     }
 
     private func drawRollout(progress: Double, fromWidth: CGFloat, toWidth: CGFloat) {
@@ -740,10 +734,8 @@ extension MenuBarRatingControl {
 
     private func drawCollapse(stars: Stars, progress: Double, fromWidth: CGFloat, toWidth: CGFloat) {
         collapseProgress = progress
-        if StarCollapse.hasShrunk(progress: progress), statusItem.length != settledAllocation {
-            // Nothing is showing now, so the menu bar's slide of the narrower item is unseen
-            statusItem.length = settledAllocation
-            os_log("Stars gone; narrowing the menu bar item to %{public}.0f pt", settledAllocation)
+        if StarCollapse.hasShrunk(progress: progress) {
+            narrowWhileEmpty()
         }
         let width = StarCollapse.width(from: fromWidth, to: toWidth, progress: progress)
         displayedContentWidth = width
@@ -761,7 +753,7 @@ extension MenuBarRatingControl {
     private func rollAwayStart(showing mode: RatingControl.Mode) -> (outgoing: StarRollAway.Outgoing, badge: NSImage, leaving: Double) {
         if let rolledIn = rolloutProgress {
             // Stars still rolling in turn back from where they are
-            return (.stars, ratingControl.starsImage, StarRollAway.leavingProgress(fromRollout: rolledIn))
+            return (.stars, ratingControl.starsImage, StarRollAway.reversed(rolledIn))
         }
         if let faded = spotifyHeartFadeProgress {
             // Spotify's icon and heart, still fading out ahead of the stars, fade on from there
@@ -800,7 +792,8 @@ extension MenuBarRatingControl {
                 self.transitionLog?.firstFrameWait = now.timeIntervalSince(begun)
             }
             // A frame that comes late counts only in part, so a held main thread pauses the
-            // stars where they were drawn rather than jumping them on
+            // stars where they were drawn rather than jumping them on. Only the time as drawn is
+            // used: the schedule, not the timing's duration, says when the roll-away ends.
             _ = timing.progress(at: now)
             self.transitionLog?.cadence.frame(at: now, animationTime: timing.elapsed)
             let phase = schedule.phase(elapsed: timing.elapsed,
@@ -818,31 +811,35 @@ extension MenuBarRatingControl {
     /// One frame of a roll-away. The item keeps its width while anything is on show, and
     /// narrows on the first frame that has nothing, so that the menu bar's slide of it is unseen.
     private func drawRollAway(_ outgoing: StarRollAway.Outgoing, phase: StarRollAway.Phase, stars: Stars, badge: NSImage) {
-        rollAway = (outgoing, phase)
+        rollAwayHeartOpacity = StarRollAway.heartOpacity(outgoing: outgoing, phase: phase)
         guard let button = statusItem.button else { return }
         switch phase {
         case .leaving(let progress):
             switch outgoing {
             case .stars:
                 // The rollout run backwards, from the full strip towards the dot's width
-                let rollout = StarRollAway.rolloutProgress(leaving: progress)
+                let rollout = StarRollAway.reversed(progress)
                 let width = StarRollout.width(from: menuBarWidth, to: stripLayout.statusItemWidth, progress: rollout)
                 displayedContentWidth = width
                 button.image = padded(StarRollout.image(stars: stars, width: max(1, width - 8), progress: rollout))
             case .badge:
                 displayedContentWidth = badge.size.width + 8
-                button.image = padded(StarRollAway.image(badge, opacity: StarRollAway.badgeOpacity(leaving: progress)))
+                button.image = padded(badge.withOpacity(StarRollout.outgoingHeartOpacity(progress: progress)))
             }
         case .empty, .arriving, .done:
-            if statusItem.length != settledAllocation {
-                // Nothing is showing now, so the menu bar's slide of the narrower item is unseen
-                statusItem.length = settledAllocation
-                os_log("Nothing left on show; narrowing the menu bar item to %{public}.0f pt", settledAllocation)
-            }
+            narrowWhileEmpty()
             displayedContentWidth = menuBarWidth
-            button.image = StarRollAway.image(menuBarIcon.image, opacity: StarRollAway.dotOpacity(phase: phase))
+            button.image = menuBarIcon.image.withOpacity(StarRollAway.dotOpacity(phase: phase))
         }
         updateFavoriteHeartView()
+    }
+
+    /// Narrow the item to its resting width, once, on a frame with nothing on show: the menu
+    /// bar's slide of the narrower item is then unseen
+    private func narrowWhileEmpty() {
+        guard statusItem.length != settledAllocation else { return }
+        statusItem.length = settledAllocation
+        os_log("Nothing left on show; narrowing the menu bar item to %{public}.0f pt", settledAllocation)
     }
 
     /// Say in the log how the transition that has just ended was drawn: how many frames, how
@@ -857,6 +854,11 @@ extension MenuBarRatingControl {
                log.kind, how, log.cadence.summary, log.firstFrameWait ?? 0)
     }
 
+    /// What the item shows with nothing moving: the stars, or the stopped dot
+    private var restingImage: NSImage {
+        return isStop ? menuBarIcon.image : padded(ratingControl.starsImage)
+    }
+
     private func finishWidthAnimation() {
         // Still unlogged, so it didn't run to its end: a click finished it, or nothing animates
         logTransition(ended: "cut short")
@@ -865,7 +867,7 @@ extension MenuBarRatingControl {
         rolloutProgress = nil
         collapseProgress = nil
         spotifyHeartFadeProgress = nil
-        rollAway = nil
+        rollAwayHeartOpacity = nil
         ratingTransitionTarget = nil
         displayedContentWidth = menuBarWidth
         statusItem.length = settledAllocation
@@ -876,7 +878,7 @@ extension MenuBarRatingControl {
             // Once the stars have landed they are at rest anyway, under the finale's small stars.
             drawStarFlourish()
         } else {
-            statusItem.button?.image = !isStop ? padded(ratingControl.starsImage) : menuBarIcon.image
+            statusItem.button?.image = restingImage
         }
         updateFavoriteHeartView()
         updateAddToLibrarySpinner()
@@ -935,11 +937,11 @@ extension MenuBarRatingControl {
         if spotifyHeartFadeProgress != nil || rolloutProgress != nil || collapseProgress != nil || isStop {
             endHeartChange()
         }
-        if let rollAway = rollAway {
+        if let opacity = rollAwayHeartOpacity {
             // The heart goes with what was on show, and keeps the look it had while it fades:
             // the song it was for has gone, and with it the like Spotify's heart showed, which
             // is read for the song on show
-            favoriteHeartView.isHidden = StarRollAway.heartOpacity(outgoing: rollAway.outgoing, phase: rollAway.phase) <= 0
+            favoriteHeartView.isHidden = opacity <= 0
             outgoingHeartView.isHidden = true
             placeHeartViews()
             return
@@ -979,7 +981,7 @@ extension MenuBarRatingControl {
         return spotifyHeartFadeProgress.map { StarRollout.outgoingHeartOpacity(progress: $0) }
             ?? rolloutProgress.map { StarRollout.heartOpacity(progress: $0) }
             ?? collapseProgress.map { StarCollapse.heartOpacity(progress: $0) }
-            ?? rollAway.map { StarRollAway.heartOpacity(outgoing: $0.outgoing, phase: $0.phase) } ?? 1
+            ?? rollAwayHeartOpacity ?? 1
     }
 
     /// Size and fade the heart, and the one it replaces while the heart changes, in its slot
@@ -1191,7 +1193,7 @@ extension MenuBarRatingControl {
         }
         // A transition under way draws the stars itself
         if widthTimer == nil {
-            statusItem.button?.image = !isStop ? padded(ratingControl.starsImage) : menuBarIcon.image
+            statusItem.button?.image = restingImage
         }
     }
 
@@ -1745,9 +1747,9 @@ extension MenuBarRatingControl {
         iTunesRadioStation.shared.addCurrentTrackToLibrary { [weak self] added in
             guard let self = self else { return }
             self.ratingControl.update(isAddingToLibrary: false)
-            // Not over the stopped dot: Music may have quit while it was adding the song
-            if self.widthTimer == nil, !self.isStop {
-                self.statusItem.button?.image = self.padded(self.ratingControl.starsImage)
+            // The stopped dot if Music quit while it was adding the song
+            if self.widthTimer == nil {
+                self.statusItem.button?.image = self.restingImage
             }
             self.updateAddToLibrarySpinner()
             self.statusItem.button?.needsDisplay = true

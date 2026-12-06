@@ -57,14 +57,11 @@ struct StarRollAway {
         return leavingDuration(outgoing) + settleDuration + fadeInDuration
     }
 
-    /// The rollout's progress that draws the stars `progress` of the way through their leaving
-    static func rolloutProgress(leaving progress: Double) -> Double {
-        return 1 - min(1, max(0, progress))
-    }
-
-    /// Where the leaving starts when it takes over from stars still rolling in, `progress` of
-    /// the way: there, so that they turn back from where they are rather than jump home first
-    static func leavingProgress(fromRollout progress: Double) -> Double {
+    /// The leaving is the rollout run backwards, so this turns either one's progress into the
+    /// other's: the rollout's progress that draws the stars `progress` of the way through their
+    /// leaving, and where the leaving starts when it takes over from stars still rolling in,
+    /// so that they turn back from where they are rather than jump home first
+    static func reversed(_ progress: Double) -> Double {
         return 1 - min(1, max(0, progress))
     }
 
@@ -116,19 +113,15 @@ struct StarRollAway {
 
     /// The heart's opacity: going with the stars, the rollout's own fade run backwards, so it
     /// has gone before the first star is halfway to its slot; with the Apple Music button or
-    /// Spotify's icon, fading with it. Never back once the item is empty.
+    /// Spotify's icon, fading with it, as Spotify's heart does ahead of a rollout
+    /// (`StarRollout.outgoingHeartOpacity`, which the button itself is faded by too). Never back
+    /// once the item is empty.
     static func heartOpacity(outgoing: Outgoing, phase: Phase) -> CGFloat {
         guard case .leaving(let progress) = phase else { return 0 }
         switch outgoing {
-        case .stars: return StarRollout.heartOpacity(progress: rolloutProgress(leaving: progress))
+        case .stars: return StarRollout.heartOpacity(progress: reversed(progress))
         case .badge: return StarRollout.outgoingHeartOpacity(progress: progress)
         }
-    }
-
-    /// The Apple Music button's or Spotify's icon's opacity, `progress` of the way through its
-    /// leaving
-    static func badgeOpacity(leaving progress: Double) -> CGFloat {
-        return StarRollout.outgoingHeartOpacity(progress: progress)
     }
 
     /// The stopped dot's opacity
@@ -138,18 +131,5 @@ struct StarRollAway {
         case .arriving(let progress): return StarRollout.ease(progress)
         case .done: return 1
         }
-    }
-
-    /// `image` drawn at `opacity`, at its own size, so the button places it where it places
-    /// the image itself. Template if the image is, so the menu bar keeps its colour.
-    static func image(_ image: NSImage, opacity: CGFloat) -> NSImage {
-        let faded = NSImage(size: image.size, flipped: false) { rect in
-            if opacity > 0 {
-                image.draw(in: rect, from: .zero, operation: .sourceOver, fraction: min(1, opacity))
-            }
-            return true
-        }
-        faded.isTemplate = image.isTemplate
-        return faded
     }
 }
