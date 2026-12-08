@@ -36,7 +36,7 @@ StarBar uses the current song's actual rating, including half stars and unrated 
 | Add-to-library button to a rateable song | The same 1.0-second rollout |
 | Different ratings on successive library songs | Changed glyphs retract or grow in place over 0.2 seconds; full/half stars blend |
 | Library song to an Apple Music-only song, including deletion from the library during playback | Stars shrink and the heart fades (0.2 s), the item narrows while empty and waits for the menu bar's slide (0.35 s), then the add button and heart fade in (0.2 s); total 0.75 seconds |
-| Music quits | Return to the compact stopped dot and rearm the next entrance |
+| Music quits, or Spotify quits or is hidden playing elsewhere | The rollout in reverse (`StarRollAway`, 2026-12-06): the stars roll back into the heart's slot over 1.0 s, or the Apple Music button or Spotify's icon fades with its heart over 0.2 s; the item narrows once while empty, waits 0.35 s for the menu bar's slide, and the stopped dot fades in over 0.2 s. This rearms the next entrance |
 
 Music sends a bare `Player State: Stopped` between some songs. Measured gaps were 50–131 ms, so a stopped notification cannot distinguish a song change from the end of a queue. The display session lasts until Music quits: hold the previous strip over missing-track updates and disable stale rating actions. No stop timer or additional Music polling is used.
 

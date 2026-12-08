@@ -109,6 +109,7 @@
 		5A7E1A0000000000000000A2 /* RatingControlGeometryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A7E1A0000000000000000A1 /* RatingControlGeometryTests.swift */; };
 		5A7E1A0000000000000001F4 /* StarRolloutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A7E1A0000000000000001F3 /* StarRolloutTests.swift */; };
 		5A7E1A0000000000000001FA /* StarCollapseTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A7E1A0000000000000001F9 /* StarCollapseTests.swift */; };
+		5A7E1A91FC6F812372000004 /* StarRollAwayTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A7E1A91FC6F812372000003 /* StarRollAwayTests.swift */; };
 		5A7E1A0000000000000001FE /* StarRatingTransitionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A7E1A0000000000000001FD /* StarRatingTransitionTests.swift */; };
 		5A7E1A0000000000000000FA /* RatingControlAddToLibraryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A7E1A0000000000000000F9 /* RatingControlAddToLibraryTests.swift */; };
 		5A7E1A0000000000000005A4 /* RatingControlSpotifyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A7E1A0000000000000005A3 /* RatingControlSpotifyTests.swift */; };
@@ -130,6 +131,7 @@
 		5A7E1A0000000000000000D4 /* StarSweep.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A7E1A0000000000000000D3 /* StarSweep.swift */; };
 		5A7E1A0000000000000001F2 /* StarRollout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A7E1A0000000000000001F1 /* StarRollout.swift */; };
 		5A7E1A0000000000000001F8 /* StarCollapse.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A7E1A0000000000000001F7 /* StarCollapse.swift */; };
+		5A7E1A91FC6F812372000002 /* StarRollAway.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A7E1A91FC6F812372000001 /* StarRollAway.swift */; };
 		5A7E1A000000000000000206 /* MenuBarStripLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A7E1A000000000000000205 /* MenuBarStripLayout.swift */; };
 		5A7E1A000000000000000202 /* MenuBarAnimationTiming.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A7E1A000000000000000201 /* MenuBarAnimationTiming.swift */; };
 		5A7E1A0000000000000001FC /* StarRatingTransition.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A7E1A0000000000000001FB /* StarRatingTransition.swift */; };
@@ -317,6 +319,7 @@
 		5A7E1A0000000000000000A1 /* RatingControlGeometryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RatingControlGeometryTests.swift; sourceTree = "<group>"; };
 		5A7E1A0000000000000001F3 /* StarRolloutTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StarRolloutTests.swift; sourceTree = "<group>"; };
 		5A7E1A0000000000000001F9 /* StarCollapseTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StarCollapseTests.swift; sourceTree = "<group>"; };
+		5A7E1A91FC6F812372000003 /* StarRollAwayTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StarRollAwayTests.swift; sourceTree = "<group>"; };
 		5A7E1A0000000000000001FD /* StarRatingTransitionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StarRatingTransitionTests.swift; sourceTree = "<group>"; };
 		5A7E1A0000000000000000F9 /* RatingControlAddToLibraryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RatingControlAddToLibraryTests.swift; sourceTree = "<group>"; };
 		5A7E1A0000000000000005A3 /* RatingControlSpotifyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RatingControlSpotifyTests.swift; sourceTree = "<group>"; };
@@ -338,6 +341,7 @@
 		5A7E1A0000000000000000D3 /* StarSweep.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StarSweep.swift; sourceTree = "<group>"; };
 		5A7E1A0000000000000001F1 /* StarRollout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StarRollout.swift; sourceTree = "<group>"; };
 		5A7E1A0000000000000001F7 /* StarCollapse.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StarCollapse.swift; sourceTree = "<group>"; };
+		5A7E1A91FC6F812372000001 /* StarRollAway.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StarRollAway.swift; sourceTree = "<group>"; };
 		5A7E1A000000000000000205 /* MenuBarStripLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarStripLayout.swift; sourceTree = "<group>"; };
 		5A7E1A000000000000000201 /* MenuBarAnimationTiming.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarAnimationTiming.swift; sourceTree = "<group>"; };
 		5A7E1A0000000000000001FB /* StarRatingTransition.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StarRatingTransition.swift; sourceTree = "<group>"; };
@@ -510,6 +514,7 @@
 				5A7E1A0000000000000000A1 /* RatingControlGeometryTests.swift */,
 				5A7E1A0000000000000001F3 /* StarRolloutTests.swift */,
 				5A7E1A0000000000000001F9 /* StarCollapseTests.swift */,
+				5A7E1A91FC6F812372000003 /* StarRollAwayTests.swift */,
 				5A7E1A0000000000000001FD /* StarRatingTransitionTests.swift */,
 				5A7E1A0000000000000000F9 /* RatingControlAddToLibraryTests.swift */,
 				5A7E1A0000000000000005A3 /* RatingControlSpotifyTests.swift */,
@@ -640,6 +645,7 @@
 				5A7E1A0000000000000000D3 /* StarSweep.swift */,
 				5A7E1A0000000000000001F1 /* StarRollout.swift */,
 				5A7E1A0000000000000001F7 /* StarCollapse.swift */,
+				5A7E1A91FC6F812372000001 /* StarRollAway.swift */,
 				5A7E1A000000000000000205 /* MenuBarStripLayout.swift */,
 				5A7E1A000000000000000201 /* MenuBarAnimationTiming.swift */,
 				5A7E1A000000000000001102 /* SteppedTimeline.swift */,
@@ -942,6 +948,7 @@
 				5A7E1A0000000000000000D4 /* StarSweep.swift in Sources */,
 				5A7E1A0000000000000001F2 /* StarRollout.swift in Sources */,
 				5A7E1A0000000000000001F8 /* StarCollapse.swift in Sources */,
+				5A7E1A91FC6F812372000002 /* StarRollAway.swift in Sources */,
 				5A7E1A000000000000000206 /* MenuBarStripLayout.swift in Sources */,
 				5A7E1A000000000000000202 /* MenuBarAnimationTiming.swift in Sources */,
 				5A7E1A000000000000001101 /* SteppedTimeline.swift in Sources */,
@@ -1026,6 +1033,7 @@
 				1A57F3000000000000001625 /* LastfmAccountTests.swift in Sources */,
 				1A57F3000000000000001627 /* LastfmCredentialsTests.swift in Sources */,
 				5A7E1A0000000000000001FA /* StarCollapseTests.swift in Sources */,
+				5A7E1A91FC6F812372000004 /* StarRollAwayTests.swift in Sources */,
 				5A7E1A0000000000000001FE /* StarRatingTransitionTests.swift in Sources */,
 				5A7E1A0000000000000000FA /* RatingControlAddToLibraryTests.swift in Sources */,
 				5A7E1A0000000000000005A4 /* RatingControlSpotifyTests.swift in Sources */,
