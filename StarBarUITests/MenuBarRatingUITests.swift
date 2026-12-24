@@ -30,7 +30,8 @@ final class MenuBarRatingUITests: XCTestCase {
         app.launch()
 
         statusItem = app.statusItems["StarBar"]
-        XCTAssertTrue(statusItem.waitForExistence(timeout: 10), "No status item. App hierarchy:\n\(app.debugDescription)")
+        let appeared = waitUntil(timeout: 10) { statusItem.exists }
+        XCTAssertTrue(appeared, "No status item. App hierarchy:\n\(app.debugDescription)")
         waitForValue("No rating")
     }
 
@@ -124,19 +125,30 @@ final class MenuBarRatingUITests: XCTestCase {
         }
     }
 
-    /// Reads the status item's value every `pollInterval` until it is `expected`, for up to
-    /// `timeout`. Not an `XCTNSPredicateExpectation`: that checks its predicate about once a
-    /// second, so each of the 22 waits in this file took a second or more however soon the
-    /// value changed.
+    /// Waits for the status item's value to be `expected`, for up to `timeout`
     private func waitForValue(_ expected: String, timeout: TimeInterval = 5, file: StaticString = #filePath, line: UInt = #line) {
-        let pollInterval: TimeInterval = 0.05
-        let deadline = Date().addingTimeInterval(timeout)
-        var value = statusItem.value as? String
-        while value != expected && Date() < deadline {
-            RunLoop.current.run(until: Date().addingTimeInterval(pollInterval))
+        var value: String?
+        let found = waitUntil(timeout: timeout) {
             value = statusItem.value as? String
+            return value == expected
         }
-        XCTAssertEqual(value, expected, "Expected \"\(expected)\", found \"\(value ?? "nil")\"", file: file, line: line)
+        XCTAssertTrue(found, "Expected \"\(expected)\", found \"\(value ?? "nil")\"", file: file, line: line)
+    }
+
+    /// Checks `condition` every 50 ms until it holds, for up to `timeout`, and answers whether
+    /// it held. Not `XCTNSPredicateExpectation` or `waitForExistence(timeout:)`: both first
+    /// check about a second after they start, so each of the 29 waits in this file took a
+    /// second or more however soon the app had answered (measured on macos-26, 2026-12-24:
+    /// 1.04 s from every click to the first check of the stars).
+    private func waitUntil(timeout: TimeInterval, _ condition: () -> Bool) -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        while !condition() {
+            if Date() >= deadline {
+                return false
+            }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.05))
+        }
+        return true
     }
 
 }
