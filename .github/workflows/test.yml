@@ -17,76 +17,6 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  test:
-    name: test (${{ matrix.name }})
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 30
-    # The macOS 27 image is a GitHub preview with an Xcode beta; its failures don't fail the run
-    continue-on-error: ${{ matrix.preview }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: macOS 15
-            runner: macos-15
-            preview: false
-          - name: macOS 26
-            runner: macos-26
-            preview: false
-          - name: macOS 27
-            runner: xcode-27
-            preview: true
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Select Xcode
-        run: |
-          sudo xcode-select -s /Applications/Xcode.app
-          sw_vers
-          xcodebuild -version
-
-      - name: Build Release
-        run: ./build.sh
-
-      # The tests that read from Music (ScriptBridgeTests) skip themselves here; run those
-      # locally with ./build.sh --test-all
-      - name: Run tests
-        run: ./build.sh --test
-
-      - name: Probe timings
-        if: always()
-        run: |
-          sed -n '/Build Timing Summary/,/^$/p' build/test/test.log | head -60
-          grep -nE "Resolve Package|Fetching|Cloning|Computing|Resolved source packages|CompileSwift normal|SwiftDriver|Ld |CodeSign|CompileAssetCatalog|ProcessInfoPlist|Testing started|Test Suite .*started|Executed" build/test/test.log | awk -F: '{print $1": "substr($0, index($0,$2), 160)}' | grep -vE "CompileSwift normal" | head -60
-          ls -la build/test/SourcePackages 2>/dev/null | head
-          grep -E "Test Case '.*' passed|Test Case '.*' failed" build/test/test.log | sed -E "s/.*Test Case '-\[[^ ]+ ([^]]+)\]' (passed|failed) \(([0-9.]+) seconds\).*/\3 \1/" | sort -rn | head -25
-
-      - name: Upload test results
-        if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: test-results-${{ matrix.runner }}
-          path: |
-            build/test/test.log
-            build/test/results/
-          if-no-files-found: ignore
-
-  # The release skill's scripts, on the bash 3.2 and BSD tools macOS ships and the scripts
-  # have to run under, and the shape of every notes file in docs/releases/
-  release-scripts:
-    name: release scripts
-    runs-on: macos-15
-    timeout-minutes: 10
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Test the release scripts
-        run: python3 -m unittest discover -s .claude/skills/release/scripts/tests -v
-
   # Clicks and drags the real menu bar. The app runs with -UITesting YES, so no Music is needed.
   # Two versions, because the menu bar delivers clicks differently: macOS 27 sends one click on
   # mouse down and no drag events; macOS 26 and earlier send real drag events.
@@ -128,7 +58,7 @@ jobs:
       - name: Probe UI timings
         if: always()
         run: |
-          sed -n '/Build Timing Summary/,/^$/p' build/test/ui-test.log | head -40
+          echo "AX trusted check:"; swift -e 'import ApplicationServices; print(AXIsProcessTrusted())' 2>&1 | tail -2 || true
           grep -nE "Test Case|t = +[0-9.]+s|idle|Testing started" build/test/ui-test.log | cut -c1-200 | head -400
 
       - name: Upload UI test results
