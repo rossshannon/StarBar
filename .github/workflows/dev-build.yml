@@ -9,6 +9,14 @@ name: StarBar Dev build
 on:
   pull_request:
     branches: [main]
+    # Not for a pull request that changes only these, which builds the same app as main:
+    # the same list as the Tests workflow's
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'Press/**'
+      - 'LICENSE'
+      - '.claude/**'
   workflow_dispatch:
 
 permissions:
