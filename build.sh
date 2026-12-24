@@ -253,8 +253,10 @@ build_and_install() {
         -derivedDataPath "$DERIVED_DATA" \
         "${LASTFM_BUILD_ARGS[@]}" \
         "${BUILD_SETTINGS[@]}" \
+        -showBuildTimingSummary \
         "${actions[@]}" > "$BUILD_LOG" 2>&1; then
         redact_build_log "$BUILD_LOG"
+        sed -n '/Build Timing Summary/,$p' "$BUILD_LOG" | head -60
         tail -10 "$BUILD_LOG"
         rm -f "$BUILD_LOG"
     else
@@ -323,6 +325,7 @@ xcode_test() {
         -destination "platform=macOS" \
         -derivedDataPath "$test_dir" \
         -resultBundlePath "$result_bundle" \
+        -showBuildTimingSummary \
         test > "$test_log" 2>&1; then
         grep -E "Executed [0-9]+ tests|\*\* TEST" "$test_log" | tail -2
         local executed

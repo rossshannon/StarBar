@@ -55,6 +55,14 @@ jobs:
       - name: Run tests
         run: ./build.sh --test
 
+      - name: Probe timings
+        if: always()
+        run: |
+          sed -n '/Build Timing Summary/,/^$/p' build/test/test.log | head -60
+          grep -nE "Resolve Package|Fetching|Cloning|Computing|Resolved source packages|CompileSwift normal|SwiftDriver|Ld |CodeSign|CompileAssetCatalog|ProcessInfoPlist|Testing started|Test Suite .*started|Executed" build/test/test.log | awk -F: '{print $1": "substr($0, index($0,$2), 160)}' | grep -vE "CompileSwift normal" | head -60
+          ls -la build/test/SourcePackages 2>/dev/null | head
+          grep -E "Test Case '.*' passed|Test Case '.*' failed" build/test/test.log | sed -E "s/.*Test Case '-\[[^ ]+ ([^]]+)\]' (passed|failed) \(([0-9.]+) seconds\).*/\3 \1/" | sort -rn | head -25
+
       - name: Upload test results
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -116,6 +124,12 @@ jobs:
 
       - name: Run UI tests
         run: ./build.sh --ui-test
+
+      - name: Probe UI timings
+        if: always()
+        run: |
+          sed -n '/Build Timing Summary/,/^$/p' build/test/ui-test.log | head -40
+          grep -nE "Test Case|t = +[0-9.]+s|idle|Testing started" build/test/ui-test.log | cut -c1-200 | head -400
 
       - name: Upload UI test results
         if: failure()
