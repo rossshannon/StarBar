@@ -10,12 +10,15 @@
 //  and it moves the real mouse.
 //
 
+import AppKit
 import XCTest
 
 final class MenuBarRatingUITests: XCTestCase {
 
     private var app: XCUIApplication!
     private var statusItem: XCUIElement!
+    /// When the last click or drag ended, so the next one can't make a double click
+    private var lastPress: Date?
 
     /// Width of the stars image: five 16pt stars, the heart and seven 4pt gaps
     private let imageWidth: CGFloat = 124
@@ -99,18 +102,41 @@ final class MenuBarRatingUITests: XCTestCase {
     }
 
     private func click(atImageX x: CGFloat) {
+        waitOutDoubleClick()
         coordinate(atImageX: x).click()
+        lastPress = Date()
     }
 
     private func drag(fromImageX startX: CGFloat, toImageX endX: CGFloat) {
+        waitOutDoubleClick()
         coordinate(atImageX: startX).click(forDuration: 0.3, thenDragTo: coordinate(atImageX: endX))
+        lastPress = Date()
     }
 
-    private func waitForValue(_ expected: String, file: StaticString = #filePath, line: UInt = #line) {
-        let predicate = NSPredicate(format: "value == %@", expected)
-        let expectation = XCTNSPredicateExpectation(predicate: predicate, object: statusItem)
-        let result = XCTWaiter.wait(for: [expectation], timeout: 5)
-        XCTAssertEqual(result, .completed, "Expected \"\(expected)\", found \"\(statusItem.value as? String ?? "nil")\"", file: file, line: line)
+    /// Two presses closer together than the double-click interval reach the app as one double
+    /// click. The waits for the stars used to keep presses a second or more apart; now that
+    /// they return as soon as the value changes, this keeps every press a single click.
+    private func waitOutDoubleClick() {
+        guard let lastPress else { return }
+        let ready = lastPress.addingTimeInterval(NSEvent.doubleClickInterval + 0.1)
+        if ready > Date() {
+            Thread.sleep(until: ready)
+        }
+    }
+
+    /// Reads the status item's value every `pollInterval` until it is `expected`, for up to
+    /// `timeout`. Not an `XCTNSPredicateExpectation`: that checks its predicate about once a
+    /// second, so each of the 22 waits in this file took a second or more however soon the
+    /// value changed.
+    private func waitForValue(_ expected: String, timeout: TimeInterval = 5, file: StaticString = #filePath, line: UInt = #line) {
+        let pollInterval: TimeInterval = 0.05
+        let deadline = Date().addingTimeInterval(timeout)
+        var value = statusItem.value as? String
+        while value != expected && Date() < deadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(pollInterval))
+            value = statusItem.value as? String
+        }
+        XCTAssertEqual(value, expected, "Expected \"\(expected)\", found \"\(value ?? "nil")\"", file: file, line: line)
     }
 
 }
