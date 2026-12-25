@@ -41,7 +41,9 @@ concurrency:
 jobs:
   release-scripts:
     name: release scripts
-    runs-on: macos-15
+    # GitHub's macos-15, unless the repository variable MAC_RUNNERS maps it to another runner
+    # (see test.yml)
+    runs-on: ${{ fromJSON(vars.MAC_RUNNERS || '{}')['macos-15'] || 'macos-15' }}
     timeout-minutes: 10
 
     steps:

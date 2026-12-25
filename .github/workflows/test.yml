@@ -30,7 +30,11 @@ concurrency:
 jobs:
   test:
     name: test (${{ matrix.name }})
-    runs-on: ${{ matrix.runner }}
+    # GitHub's runner, unless the repository variable MAC_RUNNERS maps its label to another,
+    # such as {"macos-15": "blacksmith-6vcpu-macos-15"} (Settings > Secrets and variables >
+    # Actions > Variables). Clear the variable to come back to GitHub's. The job that also runs
+    # the UI tests (macOS 26) reads MAC_UI_RUNNERS instead, as the ui-test job does.
+    runs-on: ${{ fromJSON((matrix.ui-test && (vars.MAC_UI_RUNNERS || '{}')) || vars.MAC_RUNNERS || '{}')[matrix.runner] || matrix.runner }}
     timeout-minutes: 30
     # The macOS 27 image is a GitHub preview with an Xcode beta; its failures don't fail the run
     continue-on-error: ${{ matrix.preview }}
@@ -108,7 +112,10 @@ jobs:
   # tests run in its test job above; macOS 27's, the slowest job, have a Mac to themselves.
   ui-test:
     name: ui-test (${{ matrix.name }})
-    runs-on: ${{ matrix.runner }}
+    # As for the test job, from its own variable, MAC_UI_RUNNERS: the UI tests need a logged-in
+    # GUI session and Automation Mode, which another provider's Macs may not offer, so they move
+    # only when this one names their runner
+    runs-on: ${{ fromJSON(vars.MAC_UI_RUNNERS || '{}')[matrix.runner] || matrix.runner }}
     timeout-minutes: 30
     continue-on-error: ${{ matrix.preview }}
     strategy:
