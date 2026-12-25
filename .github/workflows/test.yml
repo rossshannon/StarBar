@@ -19,7 +19,10 @@ concurrency:
 jobs:
   test:
     name: test (${{ matrix.name }})
-    runs-on: ${{ matrix.runner }}
+    # GitHub's runner, unless the repository variable MAC_RUNNERS maps its label to another,
+    # such as {"macos-15": "blacksmith-6vcpu-macos-15"} (Settings > Secrets and variables >
+    # Actions > Variables). Clear the variable to come back to GitHub's.
+    runs-on: ${{ fromJSON(vars.MAC_RUNNERS || '{}')[matrix.runner] || matrix.runner }}
     timeout-minutes: 30
     # The macOS 27 image is a GitHub preview with an Xcode beta; its failures don't fail the run
     continue-on-error: ${{ matrix.preview }}
@@ -84,7 +87,9 @@ jobs:
   # mouse down and no drag events; macOS 26 and earlier send real drag events.
   ui-test:
     name: ui-test (${{ matrix.name }})
-    runs-on: ${{ matrix.runner }}
+    # As for the test job, from its own variable, MAC_UI_RUNNERS: the UI tests need a logged-in
+    # GUI session and Automation Mode, which another provider's Macs may not offer
+    runs-on: ${{ fromJSON(vars.MAC_UI_RUNNERS || '{}')[matrix.runner] || matrix.runner }}
     timeout-minutes: 30
     continue-on-error: ${{ matrix.preview }}
     strategy:

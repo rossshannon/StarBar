@@ -22,7 +22,9 @@ concurrency:
 jobs:
   build:
     name: build StarBar Dev
-    runs-on: macos-26
+    # GitHub's macos-26, unless the repository variable MAC_RUNNERS maps it to another runner
+    # (see test.yml)
+    runs-on: ${{ fromJSON(vars.MAC_RUNNERS || '{}')['macos-26'] || 'macos-26' }}
     timeout-minutes: 30
 
     steps:
