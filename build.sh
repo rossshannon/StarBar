@@ -318,12 +318,21 @@ xcode_test() {
     local result_bundle="$test_dir/results/$name-$(date +%Y%m%d-%H%M%S).xcresult"
 
     mkdir -p "$test_dir/results"
+    local probe_settings=(COMPILER_INDEX_STORE_ENABLE=NO)
+    if [ -n "$STARBAR_CAS_PATH" ]; then
+        probe_settings+=(COMPILATION_CACHE_ENABLE_CACHING=YES "COMPILATION_CACHE_CAS_PATH=$STARBAR_CAS_PATH")
+    fi
+    local t0=$(date +%s)
     if env "$@" xcodebuild -project "$PROJECT_NAME.xcodeproj" \
         -scheme "$scheme" \
         -destination "platform=macOS" \
         -derivedDataPath "$test_dir" \
         -resultBundlePath "$result_bundle" \
+        "${probe_settings[@]}" \
         test > "$test_log" 2>&1; then
+        echo "PROBE xcodebuild test took $(( $(date +%s) - t0 )) s"
+        grep -m1 -n "Test Suite 'All tests' started" "$test_log" || true
+        grep -cE "cache hit|Cache hit|replay|cached" "$test_log" || true
         grep -E "Executed [0-9]+ tests|\*\* TEST" "$test_log" | tail -2
         local executed
         executed=$(grep -E "Executed [0-9]+ tests" "$test_log" | tail -1 | sed -E 's/.*Executed ([0-9]+) tests.*/\1/')

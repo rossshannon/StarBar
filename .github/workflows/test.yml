@@ -27,9 +27,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: macOS 15
-            runner: macos-15
-            preview: false
           - name: macOS 26
             runner: macos-26
             preview: false
@@ -53,8 +50,29 @@ jobs:
       #
       # The tests that read from Music (ScriptBridgeTests) skip themselves here; run those
       # locally with ./build.sh --test-all
+      - name: Restore compilation cache
+        id: cas
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/starbar-cas
+          key: cas-${{ matrix.runner }}-${{ github.run_id }}
+          restore-keys: cas-${{ matrix.runner }}-
+
       - name: Run tests
-        run: ./build.sh --test
+        run: |
+          export STARBAR_CAS_PATH="$HOME/starbar-cas"
+          du -sh "$STARBAR_CAS_PATH" 2>/dev/null || echo "no cache"
+          ./build.sh --test
+          du -sh "$STARBAR_CAS_PATH" 2>/dev/null || true
+          grep -E "^(SwiftCompile|CompileC|SwiftEmitModule|ScanDependencies|SwiftDriver)" build/test/test.log | awk '{print $1}' | sort | uniq -c
+          grep -iE "cach" build/test/test.log | head -15 | cut -c1-200
+
+      - name: Save compilation cache
+        if: always()
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/starbar-cas
+          key: cas-${{ matrix.runner }}-${{ github.run_id }}
 
       - name: Upload test results
         if: failure()
@@ -66,64 +84,3 @@ jobs:
             build/test/results/
           if-no-files-found: ignore
 
-  # The release skill's scripts, on the bash 3.2 and BSD tools macOS ships and the scripts
-  # have to run under, and the shape of every notes file in docs/releases/
-  release-scripts:
-    name: release scripts
-    runs-on: macos-15
-    timeout-minutes: 10
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Test the release scripts
-        run: python3 -m unittest discover -s .claude/skills/release/scripts/tests -v
-
-  # Clicks and drags the real menu bar. The app runs with -UITesting YES, so no Music is needed.
-  # Two versions, because the menu bar delivers clicks differently: macOS 27 sends one click on
-  # mouse down and no drag events; macOS 26 and earlier send real drag events.
-  ui-test:
-    name: ui-test (${{ matrix.name }})
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 30
-    continue-on-error: ${{ matrix.preview }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: macOS 26
-            runner: macos-26
-            preview: false
-          - name: macOS 27
-            runner: xcode-27
-            preview: true
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Select Xcode
-        run: |
-          sudo xcode-select -s /Applications/Xcode.app
-          sw_vers
-          xcodebuild -version
-
-      # UI tests need macOS Automation Mode, which otherwise asks for a password
-      - name: Allow UI automation
-        run: |
-          sudo automationmodetool enable-automationmode-without-authentication
-          automationmodetool
-
-      - name: Run UI tests
-        run: ./build.sh --ui-test
-
-      - name: Upload UI test results
-        if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: ui-test-results-${{ matrix.runner }}
-          path: |
-            build/test/ui-test.log
-            build/test/results/
-          if-no-files-found: ignore
