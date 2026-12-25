@@ -15,7 +15,6 @@ on:
       - '**.md'
       - 'docs/**'
       - 'Press/**'
-      - 'LICENSE'
       - '.claude/**'
   workflow_dispatch:
 
