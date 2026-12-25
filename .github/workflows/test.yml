@@ -47,9 +47,10 @@ jobs:
           sw_vers
           xcodebuild -version
 
-      - name: Build Release
-        run: ./build.sh
-
+      # No Release build here: the tests build Debug, and building Release as well took
+      # about two of each job's four minutes. A pull request's Release build is the StarBar
+      # Dev build (dev-build.yml), and a tag's is the Release workflow's.
+      #
       # The tests that read from Music (ScriptBridgeTests) skip themselves here; run those
       # locally with ./build.sh --test-all
       - name: Run tests
