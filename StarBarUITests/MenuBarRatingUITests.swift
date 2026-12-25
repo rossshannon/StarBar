@@ -11,7 +11,6 @@
 //
 
 import AppKit
-import CoreGraphics
 import XCTest
 
 final class MenuBarRatingUITests: XCTestCase {
@@ -105,43 +104,14 @@ final class MenuBarRatingUITests: XCTestCase {
 
     private func click(atImageX x: CGFloat) {
         waitOutDoubleClick()
-        let point = coordinate(atImageX: x).screenPoint
-        post(.mouseMoved, at: point)
-        post(.leftMouseDown, at: point)
-        pause(0.05)
-        post(.leftMouseUp, at: point)
+        coordinate(atImageX: x).click()
         lastPress = Date()
     }
 
     private func drag(fromImageX startX: CGFloat, toImageX endX: CGFloat) {
         waitOutDoubleClick()
-        let start = coordinate(atImageX: startX).screenPoint
-        let end = coordinate(atImageX: endX).screenPoint
-        post(.mouseMoved, at: start)
-        post(.leftMouseDown, at: start)
-        pause(0.3)
-        let steps = 20
-        for step in 1...steps {
-            let fraction = CGFloat(step) / CGFloat(steps)
-            post(.leftMouseDragged, at: CGPoint(x: start.x + (end.x - start.x) * fraction, y: start.y + (end.y - start.y) * fraction))
-            pause(0.015)
-        }
-        post(.leftMouseUp, at: end)
+        coordinate(atImageX: startX).click(forDuration: 0.3, thenDragTo: coordinate(atImageX: endX))
         lastPress = Date()
-    }
-
-    /// Posts a mouse event to the system, as the mouse itself would
-    private func post(_ type: CGEventType, at point: CGPoint) {
-        guard let event = CGEvent(mouseEventSource: CGEventSource(stateID: .hidSystemState), mouseType: type, mouseCursorPosition: point, mouseButton: .left) else {
-            XCTFail("Couldn't make a \(type.rawValue) event")
-            return
-        }
-        event.setIntegerValueField(.mouseEventClickState, value: 1)
-        event.post(tap: .cghidEventTap)
-    }
-
-    private func pause(_ seconds: TimeInterval) {
-        RunLoop.current.run(until: Date().addingTimeInterval(seconds))
     }
 
     /// Two presses closer together than the double-click interval reach the app as one double
