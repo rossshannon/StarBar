@@ -89,14 +89,17 @@ jobs:
     continue-on-error: ${{ matrix.preview }}
     strategy:
       fail-fast: false
+      # macOS 26 always. macOS 27 (the preview) on pushes to main and runs started by hand, but
+      # not on pull requests, where it was the slowest job by a minute: on macOS 27 XCTest takes
+      # about 5.5 s to deliver each click to the menu bar (0.1 s on macOS 26), 80 s a run, and
+      # its result never blocked a merge anyway. To try a pull request on macOS 27, start this
+      # workflow on its branch (Actions > Tests > Run workflow).
       matrix:
-        include:
-          - name: macOS 26
-            runner: macos-26
-            preview: false
-          - name: macOS 27
-            runner: xcode-27
-            preview: true
+        include: >-
+          ${{ fromJSON(github.event_name == 'pull_request'
+          && '[{"name": "macOS 26", "runner": "macos-26", "preview": false}]'
+          || '[{"name": "macOS 26", "runner": "macos-26", "preview": false},
+          {"name": "macOS 27", "runner": "xcode-27", "preview": true}]') }}
 
     steps:
       - name: Checkout
