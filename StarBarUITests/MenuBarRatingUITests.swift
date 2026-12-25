@@ -10,12 +10,15 @@
 //  and it moves the real mouse.
 //
 
+import AppKit
 import XCTest
 
 final class MenuBarRatingUITests: XCTestCase {
 
     private var app: XCUIApplication!
     private var statusItem: XCUIElement!
+    /// When the last click or drag ended, so the next one can't make a double click
+    private var lastPress: Date?
 
     /// Width of the stars image: five 16pt stars, the heart and seven 4pt gaps
     private let imageWidth: CGFloat = 124
@@ -27,7 +30,8 @@ final class MenuBarRatingUITests: XCTestCase {
         app.launch()
 
         statusItem = app.statusItems["StarBar"]
-        XCTAssertTrue(statusItem.waitForExistence(timeout: 10), "No status item. App hierarchy:\n\(app.debugDescription)")
+        let appeared = waitUntil(timeout: 10) { statusItem.exists }
+        XCTAssertTrue(appeared, "No status item. App hierarchy:\n\(app.debugDescription)")
         waitForValue("No rating")
     }
 
@@ -99,18 +103,52 @@ final class MenuBarRatingUITests: XCTestCase {
     }
 
     private func click(atImageX x: CGFloat) {
+        waitOutDoubleClick()
         coordinate(atImageX: x).click()
+        lastPress = Date()
     }
 
     private func drag(fromImageX startX: CGFloat, toImageX endX: CGFloat) {
+        waitOutDoubleClick()
         coordinate(atImageX: startX).click(forDuration: 0.3, thenDragTo: coordinate(atImageX: endX))
+        lastPress = Date()
     }
 
-    private func waitForValue(_ expected: String, file: StaticString = #filePath, line: UInt = #line) {
-        let predicate = NSPredicate(format: "value == %@", expected)
-        let expectation = XCTNSPredicateExpectation(predicate: predicate, object: statusItem)
-        let result = XCTWaiter.wait(for: [expectation], timeout: 5)
-        XCTAssertEqual(result, .completed, "Expected \"\(expected)\", found \"\(statusItem.value as? String ?? "nil")\"", file: file, line: line)
+    /// Two presses closer together than the double-click interval reach the app as one double
+    /// click. The waits for the stars used to keep presses a second or more apart; now that
+    /// they return as soon as the value changes, this keeps every press a single click.
+    private func waitOutDoubleClick() {
+        guard let lastPress else { return }
+        let ready = lastPress.addingTimeInterval(NSEvent.doubleClickInterval + 0.1)
+        if ready > Date() {
+            Thread.sleep(until: ready)
+        }
+    }
+
+    /// Waits for the status item's value to be `expected`, for up to `timeout`
+    private func waitForValue(_ expected: String, timeout: TimeInterval = 5, file: StaticString = #filePath, line: UInt = #line) {
+        var value: String?
+        let found = waitUntil(timeout: timeout) {
+            value = statusItem.value as? String
+            return value == expected
+        }
+        XCTAssertTrue(found, "Expected \"\(expected)\", found \"\(value ?? "nil")\"", file: file, line: line)
+    }
+
+    /// Checks `condition` every 50 ms until it holds, for up to `timeout`, and answers whether
+    /// it held. Not `XCTNSPredicateExpectation` or `waitForExistence(timeout:)`: both first
+    /// check about a second after they start, so each of the 29 waits in this file took a
+    /// second or more however soon the app had answered (measured on macos-26, 2026-12-24:
+    /// 1.04 s from every click to the first check of the stars).
+    private func waitUntil(timeout: TimeInterval, _ condition: () -> Bool) -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        while !condition() {
+            if Date() >= deadline {
+                return false
+            }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.05))
+        }
+        return true
     }
 
 }
