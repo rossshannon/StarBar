@@ -6,6 +6,7 @@
 //  Copyright © 2019 Cirno MainasuK. All rights reserved.
 //
 
+// Probe: a one-line change, as a pull request makes, to see what the compilation cache still hits.
 import Cocoa
 import os
 import MASShortcut
