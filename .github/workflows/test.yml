@@ -95,7 +95,7 @@ jobs:
       # workflow on its branch (Actions > Tests > Run workflow).
       matrix:
         include: >-
-          ${{ fromJSON(github.event_name == 'pull_request'
+          ${{ fromJSON(true
           && '[{"name": "macOS 26", "runner": "macos-26", "preview": false}]'
           || '[{"name": "macOS 26", "runner": "macos-26", "preview": false},
           {"name": "macOS 27", "runner": "xcode-27", "preview": true}]') }}
