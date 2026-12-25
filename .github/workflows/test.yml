@@ -1,10 +1,22 @@
 name: Tests
 
 on:
+  # Every push to main runs every job, whatever it changed: publish.sh takes a passing run on
+  # the release commit, which is usually the merge of a notes-only pull request, as proof
+  # that its tests passed
   push:
     branches: [main]
   pull_request:
     branches: [main]
+    # A pull request that changes only these runs no job here. None of them is built, read
+    # by a test, or run by build.sh; the release notes and scripts have their own workflow
+    # (release-scripts.yml). With every changed file on this list, GitHub skips the run.
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'Press/**'
+      - 'LICENSE'
+      - '.claude/**'
   workflow_dispatch:
 
 # The tests only need to read the code
@@ -65,20 +77,6 @@ jobs:
             build/test/test.log
             build/test/results/
           if-no-files-found: ignore
-
-  # The release skill's scripts, on the bash 3.2 and BSD tools macOS ships and the scripts
-  # have to run under, and the shape of every notes file in docs/releases/
-  release-scripts:
-    name: release scripts
-    runs-on: macos-15
-    timeout-minutes: 10
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Test the release scripts
-        run: python3 -m unittest discover -s .claude/skills/release/scripts/tests -v
 
   # Clicks and drags the real menu bar. The app runs with -UITesting YES, so no Music is needed.
   # Two versions, because the menu bar delivers clicks differently: macOS 27 sends one click on
