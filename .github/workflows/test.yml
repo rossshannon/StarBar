@@ -30,9 +30,13 @@ jobs:
           - name: macOS 15
             runner: macos-15
             preview: false
-          - name: macOS 26
+          # Also runs the UI tests, after the unit tests, in place of a job of its own: GitHub
+          # runs five macOS jobs at once on this account and queues the rest, and a pull
+          # request started seven. The second build is incremental, and the VM is already warm.
+          - name: macOS 26 + UI tests
             runner: macos-26
             preview: false
+            ui-test: true
           - name: macOS 27
             runner: xcode-27
             preview: true
@@ -54,6 +58,27 @@ jobs:
       # locally with ./build.sh --test-all
       - name: Run tests
         run: ./build.sh --test
+
+      # UI tests run even when a unit test failed: the two answer different questions
+      - name: Allow UI automation
+        if: ${{ matrix.ui-test && !cancelled() }}
+        run: |
+          sudo automationmodetool enable-automationmode-without-authentication
+          automationmodetool
+
+      - name: Run UI tests
+        if: ${{ matrix.ui-test && !cancelled() }}
+        run: ./build.sh --ui-test
+
+      - name: Upload UI test results
+        if: ${{ matrix.ui-test && failure() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ui-test-results-${{ matrix.runner }}
+          path: |
+            build/test/ui-test.log
+            build/test/results/ui-test-*.xcresult
+          if-no-files-found: ignore
 
       - name: Upload test results
         if: failure()
@@ -81,7 +106,8 @@ jobs:
 
   # Clicks and drags the real menu bar. The app runs with -UITesting YES, so no Music is needed.
   # Two versions, because the menu bar delivers clicks differently: macOS 27 sends one click on
-  # mouse down and no drag events; macOS 26 and earlier send real drag events.
+  # mouse down and no drag events; macOS 26 and earlier send real drag events. macOS 26's UI
+  # tests run in its test job above; macOS 27's, the slowest job, have a Mac to themselves.
   ui-test:
     name: ui-test (${{ matrix.name }})
     runs-on: ${{ matrix.runner }}
@@ -91,9 +117,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: macOS 26
-            runner: macos-26
-            preview: false
           - name: macOS 27
             runner: xcode-27
             preview: true
